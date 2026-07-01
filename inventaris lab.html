@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventaris Lab - Pink Edition (Final)</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    
+    <style>
+        :root {
+            --primary: #ff6b8b;
+            --primary-hover: #ff4773;
+            --bg-light: #fff0f3;
+            --text-dark: #4a2c34;
+            --card-bg: #ffffff;
+            --border-color: #ffccd5;
+            
+            /* Status Colors */
+            --bagus: #2ecc71;
+            --rusak: #e74c3c;
+            --perbaikan: #f1c40f;
+            --tersedia: #9b59b6;
+            --dipinjam: #e67e22;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #ff85a2, #ff6b8b);
+            color: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(255, 107, 139, 0.2);
+        }
+
+        header h1 { margin: 0; font-size: 2rem; }
+        header p { margin: 5px 0 0 0; opacity: 0.9; }
+
+        /* --- DASHBOARD --- */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 6px rgba(255, 204, 213, 0.3);
+            transition: transform 0.2s;
+        }
+        .card:hover { transform: translateY(-3px); }
+        .card h3 { margin: 0; font-size: 0.9rem; color: #88606a; text-transform: uppercase; }
+        .card .value { font-size: 2rem; font-weight: bold; margin: 10px 0 0 0; color: var(--primary); }
+
+        /* --- LAYOUT GRID --- */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+        }
+        @media(min-width: 768px) {
+            .main-content { grid-template-columns: 1fr 2fr; }
+        }
+
+        /* --- FORMS --- */
+        .section-box {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 6px rgba(255, 204, 213, 0.2);
+        }
+
+        .section-box h2 {
+            margin-top: 0;
+            font-size: 1.3rem;
+            color: var(--primary);
+            border-bottom: 2px solid var(--bg-light);
+            padding-bottom: 10px;
+        }
+
+        .form-group { margin-bottom: 12px; }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            box-sizing: border-box;
+            background-color: #fffafb;
+            color: var(--text-dark);
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(255, 107, 139, 0.15);
+        }
+
+        button {
+            width: 100%;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover { background-color: var(--primary-hover); }
+
+        .btn-excel {
+            background-color: #27ae60;
+            width: auto;
+            padding: 8px 15px;
+            margin-bottom: 15px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-excel:hover { background-color: #219653; }
+
+        /* --- TABLES --- */
+        .table-responsive { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background-color: #ffe3e8;
+            color: var(--text-dark);
+            font-weight: 600;
+        }
+
+        tr:hover { background-color: #fff5f7; }
+
+        /* --- BADGES & ACTION BUTTONS --- */
+        .badge {
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            color: white;
+            display: inline-block;
+        }
+        .bg-bagus { background-color: var(--bagus); }
+        .bg-rusak { background-color: var(--rusak); }
+        .bg-perbaikan { background-color: var(--perbaikan); color: #333; }
+        .bg-tersedia { background-color: var(--tersedia); }
+        .bg-dipinjam { background-color: var(--dipinjam); }
+
+        .btn-sm {
+            padding: 4px 8px;
+            font-size: 0.75rem;
+            width: auto;
+            display: inline-block;
+            margin-right: 3px;
+        }
+        .btn-edit { background-color: #3498db; }
+        .btn-delete { background-color: var(--rusak); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🧪 Lab Pink Inventory</h1>
+        <p>Sistem Informasi Manajemen Alat & Peminjaman Laboratorium</p>
+    </header>
+
+    <div class="dashboard">
+        <div class="card">
+            <h3>Total Alat</h3>
+            <div class="value" id="dashTotal">0</div>
+        </div>
+        <div class="card">
+            <h3>Alat Rusak</h3>
+            <div class="value" id="dashRusak" style="color: var(--rusak)">0</div>
+        </div>
+        <div class="card">
+            <h3>Sedang Dipinjam</h3>
+            <div class="value" id="dashDipinjam" style="color: var(--dipinjam)">0</div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="section-box">
+            <h2 id="formTitle">Tambah Alat Baru</h2>
+            <form id="formAlat">
+                <input type="hidden" id="editIndex" value="-1">
+                <div class="form-group">
+                    <label for="namaAlat">Nama Alat</label>
+                    <input type="text" id="namaAlat" placeholder="Contoh: Mikroskop" required>
+                </div>
+                <div class="form-group">
+                    <label for="kondisi">Kondisi Alat</label>
+                    <select id="kondisi">
+                        <option value="Bagus">Bagus</option>
+                        <option value="Rusak">Rusak</option>
+                        <option value="Perbaikan">Perbaikan</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="status">Status Keberadaan</label>
+                    <select id="status">
+                        <option value="Tersedia">Tersedia</option>
+                        <option value="Dipinjam">Dipinjam</option>
+                    </select>
+                </div>
+                <button type="submit" id="btnSubmit">Simpan Alat</button>
+                <button type="button" id="btnBatal" style="background-color: #aaa; margin-top: 5px; display: none;" onclick="resetForm()">Batal</button>
+            </form>
+
+            <h2 style="margin-top: 30px;">Form Catat Peminjaman</h2>
+            <form id="formPinjam">
+                <div class="form-group">
+                    <label for="pilihAlat">Pilih Alat</label>
+                    <select id="pilihAlat"></select>
+                </div>
+                <div class="form-group">
+                    <label for="namaPeminjam">Nama Peminjam</label>
+                    <input type="text" id="namaPeminjam" placeholder="Nama Mahasiswa/Siswa" required>
+                </div>
+                <div class="form-group">
+                    <label for="tglKembali">Kapan Dikembalikan?</label>
+                    <input type="date" id="tglKembali" required>
+                </div>
+                <button type="submit" style="background-color: var(--dipinjam);">Konfirmasi Pinjam</button>
+            </form>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 25px;">
+            <div class="section-box">
+                <h2>📋 Manajemen Stok Alat</h2>
+                
+                <button class="btn-excel" onclick="downloadExcel()">📊 Download Data Excel</button>
+                
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama Alat</th>
+                                <th>Kondisi</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelAlat"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="section-box">
+                <h2>⏳ Log Peminjaman Alat</h2>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Peminjam</th>
+                                <th>Alat</th>
+                                <th>Batas Pengembalian</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelLog"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Data Aplikasi (Menggunakan LocalStorage agar data tidak hilang saat refresh)
+    let dataAlat = JSON.parse(localStorage.getItem('labDataAlat')) || [
+        { nama: "Mikroskop Binokuler", kondisi: "Bagus", status: "Tersedia" },
+        { nama: "Gelas Ukur 500ml", kondisi: "Rusak", status: "Tersedia" },
+        { nama: "Centrifuge Digital", kondisi: "Perbaikan", status: "Tersedia" },
+        { nama: "Autoclave Gas", kondisi: "Bagus", status: "Dipinjam" }
+    ];
+
+    let dataLog = JSON.parse(localStorage.getItem('labDataLog')) || [
+        { peminjam: "Siti Rahma", alat: "Autoclave Gas", tgl: "2026-07-10" }
+    ];
+
+    const tabelAlat = document.getElementById('tabelAlat');
+    const tabelLog = document.getElementById('tabelLog');
+    const formAlat = document.getElementById('formAlat');
+    const formPinjam = document.getElementById('formPinjam');
+    const pilihAlat = document.getElementById('pilihAlat');
+
+    function simpanKeStorage() {
+        localStorage.setItem('labDataAlat', JSON.stringify(dataAlat));
+        localStorage.setItem('labDataLog', JSON.stringify(dataLog));
+    }
+
+    function renderSemua() {
+        renderDashboard();
+        renderTableAlat();
+        renderTableLog();
+        updateDropdownAlat();
+        simpanKeStorage();
+    }
+
+    function renderDashboard() {
+        document.getElementById('dashTotal').innerText = dataAlat.length;
+        document.getElementById('dashRusak').innerText = dataAlat.filter(a => a.kondisi === 'Rusak').length;
+        document.getElementById('dashDipinjam').innerText = dataAlat.filter(a => a.status === 'Dipinjam').length;
+    }
+
+    function renderTableAlat() {
+        tabelAlat.innerHTML = '';
+        dataAlat.forEach((alat, index) => {
+            let badgeKondisi = alat.kondisi === 'Bagus' ? 'bg-bagus' : (alat.kondisi === 'Rusak' ? 'bg-rusak' : 'bg-perbaikan');
+            let badgeStatus = alat.status === 'Tersedia' ? 'bg-tersedia' : 'bg-dipinjam';
+            
+            tabelAlat.innerHTML += `
+                <tr>
+                    <td><strong>${alat.nama}</strong></td>
+                    <td><span class="badge ${badgeKondisi}">${alat.kondisi}</span></td>
+                    <td><span class="badge ${badgeStatus}">${alat.status}</span></td>
+                    <td>
+                        <button class="btn-sm btn-edit" onclick="pemicuEdit(${index})">Edit</button>
+                        <button class="btn-sm btn-delete" onclick="hapusAlat(${index})">Hapus</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    function renderTableLog() {
+        tabelLog.innerHTML = '';
+        dataLog.forEach((log, index) => {
+            tabelLog.innerHTML += `
+                <tr>
+                    <td>${log.peminjam}</td>
+                    <td>${log.alat}</td>
+                    <td><span style="color: var(--rusak); font-weight:bold;">${log.tgl}</span></td>
+                    <td>
+                        <button class="btn-sm" style="background-color:var(--bagus);" onclick="kembalikanAlat(${index}, '${log.alat}')">Selesai</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    function updateDropdownAlat() {
+        pilihAlat.innerHTML = '';
+        let alatTersedia = dataAlat.filter(a => a.status === 'Tersedia' && a.kondisi !== 'Rusak');
+        if(alatTersedia.length === 0) {
+            pilihAlat.innerHTML = `<option value="">Tidak ada alat siap pinjam</option>`;
+            return;
+        }
+        alatTersedia.forEach(a => {
+            pilihAlat.innerHTML += `<option value="${a.nama}">${a.nama}</option>`;
+        });
+    }
+
+    // CRUD Alat
+    formAlat.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const index = parseInt(document.getElementById('editIndex').value);
+        const nama = document.getElementById('namaAlat').value;
+        const kondisi = document.getElementById('kondisi').value;
+        const status = document.getElementById('status').value;
+
+        if (index === -1) {
+            dataAlat.push({ nama, kondisi, status });
+        } else {
+            dataAlat[index] = { nama, kondisi, status };
+        }
+        resetForm();
+        renderSemua();
+    });
+
+    function pemicuEdit(index) {
+        const alat = dataAlat[index];
+        document.getElementById('editIndex').value = index;
+        document.getElementById('namaAlat').value = alat.nama;
+        document.getElementById('kondisi').value = alat.kondisi;
+        document.getElementById('status').value = alat.status;
+        
+        document.getElementById('formTitle').innerText = "Edit Data Alat";
+        document.getElementById('btnSubmit').innerText = "Simpan Perubahan";
+        document.getElementById('btnBatal').style.display = "block";
+    }
+
+    function resetForm() {
+        formAlat.reset();
+        document.getElementById('editIndex').value = "-1";
+        document.getElementById('formTitle').innerText = "Tambah Alat Baru";
+        document.getElementById('btnSubmit').innerText = "Simpan Alat";
+        document.getElementById('btnBatal').style.display = "none";
+    }
+
+    function hapusAlat(index) {
+        if(confirm("Hapus alat ini dari daftar?")) {
+            dataAlat.splice(index, 1);
+            renderSemua();
+        }
+    }
+
+    // Proses Pinjam & Kembali
+    formPinjam.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const nama = document.getElementById('pilihAlat').value;
+        const peminjam = document.getElementById('namaPeminjam').value;
+        const tgl = document.getElementById('tglKembali').value;
+
+        if(!nama) return alert("Pilih alat terlebih dahulu!");
+
+        let alatIndex = dataAlat.findIndex(a => a.nama === nama);
+        if(alatIndex !== -1) {
+            dataAlat[alatIndex].status = "Dipinjam";
+            dataLog.push({ peminjam, alat: nama, tgl });
+            formPinjam.reset();
+            renderSemua();
+        }
+    });
+
+    function kembalikanAlat(logIndex, namaAlat) {
+        dataLog.splice(logIndex, 1);
+        let alatIndex = dataAlat.findIndex(a => a.nama === namaAlat);
+        if(alatIndex !== -1) {
+            dataAlat[alatIndex].status = "Tersedia";
+        }
+        renderSemua();
+    }
+
+    // --- FITUR DOWNLOAD EXCEL UTAMA ---
+    function downloadExcel() {
+        if(dataAlat.length === 0) return alert("Tidak ada data alat untuk didownload!");
+
+        // Format data menjadi struktur tabel Excel
+        const dataRapi = dataAlat.map((item, index) => ({
+            "No": index + 1,
+            "Nama Alat Laboratorium": item.nama,
+            "Kondisi Alat": item.kondisi,
+            "Status Keberadaan": item.status
+        }));
+
+        // Bikin lembar kerja (worksheet)
+        const worksheet = XLSX.utils.json_to_sheet(dataRapi);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Data_Stok_Alat");
+
+        // Proses download langsung ke browser komputer/HP
+        XLSX.writeFile(workbook, "Laporan_Inventaris_Alat_Lab.xlsx");
+    }
+
+    // Jalankan render awal saat website dibuka
+    renderSemua();
+</script>
+
+</body>
+</html>
